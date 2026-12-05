@@ -20,7 +20,7 @@ import digonto_ui as ui
 
 APP_NAME = "Digonto Player"
 SLUG = "digonto-player"
-VERSION = "1.0.7"
+VERSION = "1.1.0"
 VIDEO = (".mp4", ".m4v", ".mkv", ".webm", ".avi", ".mov", ".wmv", ".flv", ".mpg", ".mpeg", ".ts", ".m2ts", ".3gp", ".ogv", ".vob")
 AUDIO = (".mp3", ".flac", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".aiff", ".aif", ".wma", ".ape", ".mka", ".weba")
 LISTS = (".m3u", ".m3u8")
@@ -109,7 +109,7 @@ def write_m3u(path, items):
 
 
 # ---- icons, drawn here (no icon files, sharp at every size)
-def icon(kind, color="#1B1040", size=22):
+def icon(kind, color="#F3EAF7", size=22):
     dpr = 2
     pm = QPixmap(size * dpr, size * dpr)
     pm.setDevicePixelRatio(dpr)
@@ -773,7 +773,7 @@ class Main(QMainWindow):
             f = it.font()
             f.setBold(r == cur)
             it.setFont(f)
-            it.setForeground(QColor("#8A2150") if r == cur else QColor("#1B1040"))
+            it.setForeground(QColor("#FFD08A") if r == cur else QColor("#F3EAF7"))
         if cur >= 0:
             self.list.scrollToItem(self.list.item(cur))
 

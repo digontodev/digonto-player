@@ -1,12 +1,13 @@
 {
   "slug": "digonto-player",
   "name": "Digonto Player",
-  "version": "1.0.7",
+  "version": "1.1.0",
   "comment": "Play video and music: play lists, shuffle, repeat, speed, subtitles, full screen",
   "entry": "digonto_player.py",
   "files": [
     "digonto_player.py",
     "digonto_ui.py",
+    "digonto_frame.py",
     "assets",
     "requirements.txt",
     "README.txt"
@@ -24,8 +25,19 @@
   "keywords": "video;music;player;mp4;mp3;movie;audio;",
   "wm_class": "digonto-player",
   "mime": [
-    "video/mp4", "video/x-matroska", "video/webm", "video/quicktime", "video/x-msvideo", "video/mpeg",
-    "audio/mpeg", "audio/flac", "audio/x-wav", "audio/ogg", "audio/mp4", "audio/x-vorbis+ogg", "audio/aac"
+    "video/mp4",
+    "video/x-matroska",
+    "video/webm",
+    "video/quicktime",
+    "video/x-msvideo",
+    "video/mpeg",
+    "audio/mpeg",
+    "audio/flac",
+    "audio/x-wav",
+    "audio/ogg",
+    "audio/mp4",
+    "audio/x-vorbis+ogg",
+    "audio/aac"
   ],
   "legacy": {
     "linux": [],
@@ -33,7 +45,19 @@
     "windows": []
   },
   "extensions": [
-    ".mp4", ".m4v", ".mkv", ".webm", ".avi", ".mov", ".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a", ".aac"
+    ".mp4",
+    ".m4v",
+    ".mkv",
+    ".webm",
+    ".avi",
+    ".mov",
+    ".mp3",
+    ".flac",
+    ".wav",
+    ".ogg",
+    ".opus",
+    ".m4a",
+    ".aac"
   ],
   "uti": [
     "public.movie",
