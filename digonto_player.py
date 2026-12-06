@@ -9,18 +9,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaMetaData, QMediaPlayer
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QListWidget, QListWidgetItem,
-                               QMainWindow, QMenu, QMessageBox, QPushButton, QSizePolicy, QSlider, QStackedWidget, QToolButton,
-                               QVBoxLayout, QWidget)
+                               QMainWindow, QMenu, QMessageBox, QPushButton, QSizePolicy, QSlider, QStackedWidget, QStyle,
+                               QStyledItemDelegate, QToolButton, QVBoxLayout, QWidget, QWidgetAction)
 
 import digonto_ui as ui
 
 APP_NAME = "Digonto Player"
 SLUG = "digonto-player"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 VIDEO = (".mp4", ".m4v", ".mkv", ".webm", ".avi", ".mov", ".wmv", ".flv", ".mpg", ".mpeg", ".ts", ".m2ts", ".3gp", ".ogv", ".vob")
 AUDIO = (".mp3", ".flac", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".aiff", ".aif", ".wma", ".ape", ".mka", ".weba")
 LISTS = (".m3u", ".m3u8")
@@ -284,6 +284,134 @@ def tool(ic, tip, fn, checkable=False):
     return b
 
 
+# ---- the prototype's line icons and controls
+PATHS = {
+    "shuffle": '<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+    "prev": '<path d="M15 6l-6 6 6 6"/>',
+    "next": '<path d="M9 6l6 6-6 6"/>',
+    "play": '<path d="M7 4l13 8-13 8z"/>',
+    "pause": '<path d="M7 4v16M17 4v16"/>',
+    "repeat": '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+    "repeat1": '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'
+               '<path d="M11 10l1.5-1v6"/>',
+    "subtitles": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11h10"/>',
+    "volume": '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+    "mute": '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>',
+    "gear": '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/><circle cx="12" cy="12" r="3"/>',
+    "full": '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    "window": '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+}
+
+
+def line_icon(body, color="#F3EAF7", size=16, on=None):
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtSvg import QSvgRenderer
+
+    def pm(c):
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="2" '
+               f'stroke-linecap="round" stroke-linejoin="round">{body}</svg>')
+        r = QSvgRenderer(QByteArray(svg.encode()))
+        p = QPixmap(size * 2, size * 2)
+        p.fill(Qt.transparent)
+        pa = QPainter(p)
+        r.render(pa)
+        pa.end()
+        p.setDevicePixelRatio(2)
+        return p
+    ic = QIcon()
+    ic.addPixmap(pm(color), QIcon.Normal, QIcon.Off)
+    ic.addPixmap(pm(on or color), QIcon.Normal, QIcon.On)
+    ic.addPixmap(pm("#7E6F98"), QIcon.Disabled, QIcon.Off)
+    return ic
+
+
+BTN_QSS = ("/*dg-keep*/QPushButton{border:1px solid rgba(255,255,255,0.18); border-radius:8px; background:transparent; padding:0;"
+           " min-width:32px; max-width:32px; min-height:32px; max-height:32px;}"
+           " QPushButton:hover{background:rgba(255,255,255,0.08);}"
+           " QPushButton:checked{background:rgba(255,179,71,0.16); border-color:#FFB347;}"
+           " QPushButton:disabled{border-color:rgba(255,255,255,0.08);}")
+
+
+def pbtn(path, tip, fn, checkable=False):
+    """an outlined square button with a line icon (prototype)"""
+    b = QPushButton()
+    b.setIcon(line_icon(PATHS[path] if path in PATHS else path, on="#FFD08A"))
+    b.setIconSize(QSize(16, 16))
+    b.setToolTip(tip)
+    b.setAccessibleName(tip)
+    b.setCheckable(checkable)
+    b.setCursor(Qt.PointingHandCursor)
+    b.setFocusPolicy(Qt.NoFocus)
+    b.setStyleSheet(BTN_QSS)
+    b.clicked.connect(lambda _=False: fn())
+    return b
+
+
+SLIDER_QSS = ("/*dg-keep*/QSlider{min-height:16px;} QSlider::groove:horizontal{height:4px; border-radius:2px; background:rgba(255,255,255,0.15);}"
+              " QSlider::sub-page:horizontal{height:4px; border-radius:2px; background:#FFB347;}"
+              " QSlider::add-page:horizontal{height:4px; border-radius:2px; background:rgba(255,255,255,0.15);}"
+              " QSlider::handle:horizontal{width:14px; height:14px; margin:-5px 0; border-radius:7px; background:#FFFFFF;}")
+SLIDER_QSS_V = ("/*dg-keep*/QSlider::groove:vertical{width:4px; border-radius:2px; background:rgba(255,255,255,0.15);}"
+                " QSlider::add-page:vertical{width:4px; border-radius:2px; background:#FFB347;}"
+                " QSlider::sub-page:vertical{width:4px; border-radius:2px; background:rgba(255,255,255,0.15);}"
+                " QSlider::handle:vertical{width:14px; height:14px; margin:0 -5px; border-radius:7px; background:#FFFFFF;}")
+
+
+class _TitleLabel(QLabel):
+    """holds the name of what plays; the title bar shows it as '· name' (prototype)"""
+
+    def __init__(self, win):
+        super().__init__()
+        self._win = win
+
+    def setText(self, t):
+        super().setText(t)
+        fr = getattr(self._win, "_dg_frame", None)
+        if fr is not None:
+            fr.set_subtitle(("· " + t) if t else "")
+
+
+class ListRow(QStyledItemDelegate):
+    """a play list row: name, the length below it; what plays now has the amber tint"""
+
+    def __init__(self, win):
+        super().__init__(win.list if hasattr(win, "list") else None)
+        self.win = win
+
+    def sizeHint(self, opt, idx):
+        return QSize(opt.rect.width(), 54)
+
+    def paint(self, p, opt, idx):
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        from PySide6.QtCore import QRectF
+        r = QRectF(opt.rect).adjusted(0, 3, -1, -3)
+        cur = idx.data(Qt.UserRole + 1) is True
+        sel = bool(opt.state & QStyle.State_Selected)
+        if cur or sel:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 179, 71, 41) if cur else QColor(255, 255, 255, 18))
+            p.drawRoundedRect(r, 8, 8)
+        elif opt.state & QStyle.State_MouseOver:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 255, 255, 13))
+            p.drawRoundedRect(r, 8, 8)
+        f = QFont(opt.font)
+        f.setPixelSize(13)
+        p.setFont(f)
+        p.setPen(QColor("#FFD08A") if cur else QColor("#F3EAF7"))
+        tr = r.adjusted(10, 7, -10, 0)
+        name = p.fontMetrics().elidedText(str(idx.data(Qt.DisplayRole) or ""), Qt.ElideRight, int(tr.width()))
+        p.drawText(QRectF(tr.left(), tr.top(), tr.width(), 18), Qt.AlignLeft | Qt.AlignVCenter, name)
+        sub = idx.data(Qt.UserRole + 2) or ""
+        if sub:
+            f.setPixelSize(11)
+            p.setFont(f)
+            p.setPen(QColor("#BBA6CF"))
+            p.drawText(QRectF(tr.left(), tr.top() + 20, tr.width(), 16), Qt.AlignLeft | Qt.AlignVCenter, sub)
+        p.restore()
+
+
 class Main(QMainWindow):
     def __init__(self, paths=None):
         super().__init__()
@@ -317,7 +445,12 @@ class Main(QMainWindow):
         self.audio.setVolume(float(self.st.value("volume", 0.8)))
         self.audio.setMuted(str(self.st.value("muted", "false")).lower() == "true")
         self.video = QVideoWidget()
-        self.video.setStyleSheet("background:black;")
+        self.video.setStyleSheet("/*dg-keep*/background:#000000;")
+        self.video.setAttribute(Qt.WA_StyledBackground, True)
+        self.video.setAutoFillBackground(True)
+        pal = self.video.palette()
+        pal.setColor(self.video.backgroundRole(), QColor("#000000"))
+        self.video.setPalette(pal)
         self.video.setMouseTracking(True)
         self.player.setVideoOutput(self.video)
 
@@ -334,46 +467,69 @@ class Main(QMainWindow):
         self.video.installEventFilter(self)
         self.music_page.installEventFilter(self)
 
-        # ---- play list (side panel)
+        # ---- play list (side panel, prototype: PLAY LIST, name + length, Add files)
+        self._dgf = getattr(ui, "_dg_frame", None)
         self.side = QWidget()
-        self.side.setFixedWidth(300)
+        self.side.setObjectName("dgSide")
+        self.side.setFixedWidth(260)
+        self.side.setStyleSheet("/*dg-keep*/QWidget#dgSide{background:transparent; border-left:1px solid rgba(255,255,255,0.10);}")
         sv = QVBoxLayout(self.side)
-        sv.setContentsMargins(8, 8, 8, 8)
-        top = QHBoxLayout()
-        top.addWidget(QLabel("<b>Play list</b>"))
-        top.addStretch()
-        for t, fn in (("Add ...", self.open_files), ("Clear", self.clear_list)):
-            b = QPushButton(t)
-            b.clicked.connect(fn)
-            top.addWidget(b)
-        sv.addLayout(top)
+        sv.setContentsMargins(14, 14, 14, 14)
+        sv.setSpacing(8)
+        lbl = QLabel("PLAY LIST")
+        f = lbl.font()
+        f.setPixelSize(11)
+        f.setBold(True)
+        f.setLetterSpacing(QFont.PercentageSpacing, 108)
+        lbl.setFont(f)
+        lbl.setStyleSheet("/*dg-keep*/color:#BBA6CF;")
+        sv.addWidget(lbl)
         self.list = QListWidget()
         self.list.setDragDropMode(QListWidget.InternalMove)
         self.list.setSelectionMode(QListWidget.ExtendedSelection)
         self.list.itemDoubleClicked.connect(lambda it: self.play_index(self.list.row(it)))
         self.list.model().rowsMoved.connect(self._list_moved)
-        self.list.setStyleSheet("QListWidget::item{padding:5px 4px;} QListWidget::item:selected{background:#FBDCE5; color:#1B1040;}")
+        self.list.setItemDelegate(ListRow(self))
+        self.list.setFrameShape(QFrame.NoFrame)
+        self.list.setStyleSheet("/*dg-keep*/QListWidget{background:transparent; border:none; outline:0;}")
+        self.list.viewport().setAutoFillBackground(False)
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._list_menu)
         sv.addWidget(self.list, 1)
+        add = QPushButton("  Add files")
+        add.setIcon(self._dgf.stroke_icon("M12 5v14M5 12h14", 16, "#F3EAF7", 2.0) if self._dgf else QIcon())
+        add.setIconSize(QSize(16, 16))
+        add.setFixedHeight(32)
+        add.setCursor(Qt.PointingHandCursor)
+        add.setFocusPolicy(Qt.NoFocus)
+        add.setToolTip("Add video or music to the play list (right-click the list for more)")
+        add.setStyleSheet("/*dg-keep*/QPushButton{text-align:left; padding:0 12px; border:1px solid rgba(255,255,255,0.18);"
+                          " min-height:30px; max-height:30px;"
+                          " border-radius:8px; background:transparent; color:#F3EAF7; font-weight:600; font-size:13px;}"
+                          " QPushButton:hover{background:rgba(255,255,255,0.08);}")
+        add.clicked.connect(self.open_files)
+        sv.addWidget(add)
         self.side.setVisible(str(self.st.value("playlist", "true")).lower() == "true")
+        self.lengths = {}                 # path -> length in ms (read quietly in the background)
+        self._prober = None
 
-        # ---- controls
+        # ---- controls (prototype: time · seek · time, then shuffle prev PLAY next repeat ... speed CC volume gear full)
         self.bar = QWidget()
-        self.bar.setStyleSheet("QWidget#bar{background:#F6F2FA; border-top:1px solid #DDD3E9;}")
         self.bar.setObjectName("bar")
+        self.bar.setAttribute(Qt.WA_StyledBackground, True)
+        self.bar.setStyleSheet("/*dg-keep*/QWidget#bar{background:transparent; border-top:1px solid rgba(255,255,255,0.10);}")
         bv = QVBoxLayout(self.bar)
-        bv.setContentsMargins(10, 6, 10, 6)
-        bv.setSpacing(2)
+        bv.setContentsMargins(18, 10, 18, 12)
+        bv.setSpacing(8)
         srow = QHBoxLayout()
+        srow.setSpacing(10)
         self.tcur = QLabel("0:00")
-        self.tcur.setMinimumWidth(54)
-        self.tcur.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.tend = QLabel("0:00")
-        self.tend.setMinimumWidth(54)
+        for t in (self.tcur, self.tend):
+            t.setStyleSheet("/*dg-keep*/color:#C9B6DA; font-size:12px; font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;")
         self.seek = JumpSlider(Qt.Horizontal)
         self.seek.setRange(0, 0)
-        self.seek.setStyleSheet("QSlider::groove:horizontal{height:6px; background:#DDD3E9; border-radius:3px;}"
-                                "QSlider::sub-page:horizontal{background:#C2395C; border-radius:3px;}"
-                                "QSlider::handle:horizontal{background:#8A2150; width:14px; margin:-5px 0; border-radius:7px;}")
+        self.seek.setStyleSheet(SLIDER_QSS)
         self.seek.sliderPressed.connect(lambda: setattr(self, "seeking", True))
         self.seek.sliderReleased.connect(self._seek_done)
         self.seek.sliderMoved.connect(lambda v: self.tcur.setText(fmt_time(v)))
@@ -382,58 +538,59 @@ class Main(QMainWindow):
         srow.addWidget(self.tend)
         bv.addLayout(srow)
         brow = QHBoxLayout()
-        brow.setSpacing(2)
-        self.b_prev = tool(icon("prev"), "Previous (B)", self.previous)
-        self.b_play = tool(icon("play"), "Play / pause (Space)", self.toggle)
-        self.b_stop = tool(icon("stop"), "Stop (S)", self.stop)
-        self.b_next = tool(icon("next"), "Next (N)", self.next)
-        self.b_shuf = tool(icon("shuffle"), "Shuffle (H)", self.toggle_shuffle, True)
-        self.b_rep = tool(icon("repeat"), "Repeat: off (R)", self.cycle_repeat)
-        for b in (self.b_prev, self.b_play, self.b_stop, self.b_next):
+        brow.setSpacing(8)
+        self.b_shuf = pbtn(PATHS["shuffle"], "Shuffle (H)", self.toggle_shuffle, True)
+        self.b_prev = pbtn(PATHS["prev"], "Previous (B)", self.previous)
+        self.b_play = QPushButton()
+        self.b_play.setObjectName("dgPlay")
+        self.b_play.setFixedSize(44, 40)
+        self.b_play.setIconSize(QSize(18, 18))
+        self.b_play.setCursor(Qt.PointingHandCursor)
+        self.b_play.setFocusPolicy(Qt.NoFocus)
+        self.b_play.setToolTip("Play / pause (Space)")
+        self.b_play.setStyleSheet("/*dg-keep*/QPushButton#dgPlay{border:1px solid #FF6F8E; border-radius:8px;"
+                                  " background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #FF6F8E,stop:1 #FFB05A);}"
+                                  " QPushButton#dgPlay:hover{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #FF83A0,stop:1 #FFC07A);}"
+                                  " QPushButton#dgPlay:disabled{background:rgba(255,255,255,0.10); border-color:rgba(255,255,255,0.10);}")
+        self.b_play.clicked.connect(self.toggle)
+        self.b_stop = tool(icon("stop"), "Stop (S)", self.stop)          # in the Playback menu (S); no button in the prototype
+        self.b_stop.hide()
+        self.b_next = pbtn(PATHS["next"], "Next (N)", self.next)
+        self.b_rep = pbtn(PATHS["repeat"], "Repeat: off (R)", self.cycle_repeat, True)
+        for b in (self.b_shuf, self.b_prev, self.b_play, self.b_next, self.b_rep):
             brow.addWidget(b)
-        brow.addSpacing(10)
-        brow.addWidget(self.b_shuf)
-        brow.addWidget(self.b_rep)
-        brow.addSpacing(10)
-        self.title = QLabel("")
-        self.title.setStyleSheet("color:#3B2A63;")
-        self.title.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        brow.addWidget(self.title, 1)
-        self.speed_btn = QPushButton("1x")
+        brow.addStretch(1)
+        self.title = _TitleLabel(self)                 # the name of what plays: shown in the title bar now
+        self.speed_btn = QPushButton("1×")
         self.speed_btn.setToolTip("Speed")
-        self.speed_btn.setFixedWidth(52)
+        self.speed_btn.setCursor(Qt.PointingHandCursor)
+        self.speed_btn.setFocusPolicy(Qt.NoFocus)
+        self.speed_btn.setStyleSheet("/*dg-keep*/QPushButton{border:none; background:transparent; color:#C9B6DA; font-size:12px;"
+                                     " padding:0 4px; min-width:0;} QPushButton:hover{color:#FFD08A;}")
         self.speed_btn.clicked.connect(self.speed_menu)
         brow.addWidget(self.speed_btn)
-        self.b_mute = tool(icon("volume"), "Mute (M)", self.toggle_mute)
-        brow.addWidget(self.b_mute)
-        self.vol = JumpSlider(Qt.Horizontal)
+        self.b_sub = pbtn(PATHS["subtitles"], "Subtitles", lambda: self._pop(self.b_sub, self.sub_menu))
+        self.b_mute = pbtn(PATHS["volume"], "Volume (wheel, M = mute)", self._volume_pop)
+        self.b_mute.wheelEvent = lambda e: self.step_volume(5 if e.angleDelta().y() > 0 else -5)
+        self.vol = JumpSlider(Qt.Vertical)              # in a small pop-up above the volume button
         self.vol.setRange(0, 100)
-        self.vol.setFixedWidth(110)
+        self.vol.setFixedSize(30, 120)
         self.vol.setValue(int(self.audio.volume() * 100))
-        self.vol.setStyleSheet(self.seek.styleSheet())
+        self.vol.setStyleSheet(SLIDER_QSS_V)
         self.vol.valueChanged.connect(self.set_volume)
-        brow.addWidget(self.vol)
-        self.b_list = tool(icon("list"), "Show / hide the play list (L)", self.toggle_list, True)
+        self.b_gear = pbtn(PATHS["gear"], "Settings and help", self.rail_settings)
+        self.b_full = pbtn(PATHS["full"], "Full screen (F)", self.toggle_full)
+        self.b_list = tool(icon("list"), "Show / hide the play list (L)", self.toggle_list, True)     # View menu / L
+        self.b_list.hide()
         self.b_list.setChecked(self.side.isVisible())
-        self.b_full = tool(icon("full"), "Full screen (F)", self.toggle_full)
-        brow.addWidget(self.b_list)
-        brow.addWidget(self.b_full)
+        for b in (self.b_sub, self.b_mute, self.b_gear, self.b_full):
+            brow.addWidget(b)
         bv.addLayout(brow)
 
         body = QWidget()
         bl = QHBoxLayout(body)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(0)
-        self.rail = ui.Rail(
-            [("open", "open", "Open files (Ctrl+O)", self.open_files),
-             ("folder", "folder", "Open a folder", self.open_folder),
-             ("url", "export", "Open a web address (stream)", self.open_url),
-             ("snapshot", "img2pdf", "Save a picture of the video", self.snapshot),
-             None,
-             ("playlist", "playlist", "Show or hide the play list (L)", self.toggle_list),
-             ("full", "crop", "Full screen (F)", self.toggle_full)],
-            [("settings", "settings", "Settings and help", self.rail_settings)])
-        bl.addWidget(self.rail)
         left = QVBoxLayout()
         left.setSpacing(0)
         left.addWidget(self.stage, 1)
@@ -448,7 +605,8 @@ class Main(QMainWindow):
         cl.addWidget(self.header)
         cl.addWidget(body, 1)
         self.setCentralWidget(central)
-        self.statusBar().setStyleSheet("QStatusBar{background:#EDE6F4; color:#5B5278;}")
+        self.statusBar().hide()                 # short messages float over the picture (toast)
+        self._toast = None
 
         self.build_menu()
         self.hide_timer = QTimer(self, singleShot=True, interval=2500, timeout=self._hide_controls)
@@ -533,8 +691,8 @@ class Main(QMainWindow):
         self.cover.setPixmap(pm)
 
     def _stage(self, *_):
-        if hasattr(self, "rail"):
-            self.rail.set_enabled(["snapshot"], bool(self.items) and self.player.hasVideo())
+        if hasattr(self, "a_snapshot"):
+            self.a_snapshot.setEnabled(bool(self.items) and self.player.hasVideo())
         if not self.items:
             self.start_page.refresh()
             self.stage.setCurrentWidget(self.start_page)
@@ -563,7 +721,7 @@ class Main(QMainWindow):
         self.recent_menu.aboutToShow.connect(self._fill_recent)
         fm.addSeparator()
         add(fm, "Save play list ...", self.save_list, "Ctrl+S")
-        add(fm, "Save picture of this moment ...", self.snapshot, "Ctrl+Shift+S")
+        self.a_snapshot = add(fm, "Save picture of this moment ...", self.snapshot, "Ctrl+Shift+S")
         fm.addSeparator()
         add(fm, "Close project", self.close_project, "Ctrl+W")
         fm.addSeparator()
@@ -639,10 +797,25 @@ class Main(QMainWindow):
 
     def rail_settings(self):
         m = QMenu(self)
+        m.addAction("Open files …", self.open_files)
+        m.addAction("Open folder …", self.open_folder)
+        m.addAction("Open web address …", self.open_url)
+        a = m.addAction("Save picture of this moment …", self.snapshot)
+        a.setEnabled(bool(self.items) and self.player.hasVideo())
+        m.addSeparator()
+        a = m.addAction("Play list", self.toggle_list)
+        a.setCheckable(True)
+        a.setChecked(self.side.isVisible())
+        a = m.addAction("Always on top", lambda: (self.a_top.setChecked(not self.a_top.isChecked()), self.toggle_top()))
+        a.setCheckable(True)
+        a.setChecked(self.a_top.isChecked())
+        m.addMenu(self.track_menu)
+        m.addMenu(self.dev_menu)
+        m.addSeparator()
         m.addAction("Keyboard shortcuts", lambda: ui.show_all_shortcuts(self, APP_NAME))
         m.addAction(f"About {APP_NAME}", self.about)
-        b = self.rail.button("settings")
-        m.exec(b.mapToGlobal(b.rect().topRight()))
+        b = self.b_gear
+        m.exec(b.mapToGlobal(QPoint(b.width() - m.sizeHint().width(), -m.sizeHint().height() - 4)))
 
     def open_folder(self):
         d = QFileDialog.getExistingDirectory(self, "Open a folder with video or music", str(self.st.value("last_dir", "")))
@@ -661,7 +834,7 @@ class Main(QMainWindow):
     def open_paths(self, paths, play=True):
         new = expand([str(p) for p in paths])
         if not new:
-            self.statusBar().showMessage("Nothing to play there (video or music files, folders and .m3u lists work).", 4000)
+            self.toast("Nothing to play there (video or music files, folders and .m3u lists work).", 4000)
             return
         start = len(self.items)
         fresh = not self.items
@@ -677,9 +850,14 @@ class Main(QMainWindow):
     def _add_item(self, p):
         self.items.append(p)
         name = os.path.basename(p) if not p.startswith("http") else p
-        it = QListWidgetItem(os.path.splitext(name)[0] if not p.startswith("http") else name)
+        it = QListWidgetItem(name)
         it.setToolTip(p)
+        if p in self.lengths:
+            it.setData(Qt.UserRole + 2, fmt_time(self.lengths[p]))
+        elif p.startswith("http"):
+            it.setData(Qt.UserRole + 2, "stream")
         self.list.addItem(it)
+        self._probe_later()
 
     def _list_moved(self, *_):
         """the list was re-ordered by dragging: the items follow it"""
@@ -705,7 +883,7 @@ class Main(QMainWindow):
 
     def save_list(self):
         if not self.items:
-            self.statusBar().showMessage("The play list is empty.", 3000)
+            self.toast("The play list is empty.", 3000)
             return
         p, _ = QFileDialog.getSaveFileName(self, "Save play list", str(self.st.value("last_dir", "")) + "/playlist.m3u", "Play list (*.m3u *.m3u8)")
         if p:
@@ -713,7 +891,7 @@ class Main(QMainWindow):
                 p += ".m3u"
             try:
                 write_m3u(p, self.items)
-                self.statusBar().showMessage("Saved " + p, 4000)
+                self.toast("Saved " + p, 4000)
             except OSError as e:
                 QMessageBox.warning(self, APP_NAME, f"Could not save the play list.\n{e}")
 
@@ -769,11 +947,7 @@ class Main(QMainWindow):
     def _mark(self):
         cur = self.order[self.pos_in_order] if 0 <= self.pos_in_order < len(self.order) else -1
         for r in range(self.list.count()):
-            it = self.list.item(r)
-            f = it.font()
-            f.setBold(r == cur)
-            it.setFont(f)
-            it.setForeground(QColor("#FFD08A") if r == cur else QColor("#F3EAF7"))
+            self.list.item(r).setData(Qt.UserRole + 1, r == cur)
         if cur >= 0:
             self.list.scrollToItem(self.list.item(cur))
 
@@ -826,7 +1000,7 @@ class Main(QMainWindow):
         d = self.player.duration()
         t = self.player.position() + ms
         self.player.setPosition(max(0, min(t, d if d > 0 else t)))
-        self.statusBar().showMessage(fmt_time(self.player.position()), 1200)
+        self.toast(fmt_time(self.player.position()), 1200)
 
     def _seek_done(self):
         self.seeking = False
@@ -838,11 +1012,14 @@ class Main(QMainWindow):
             self.tcur.setText(fmt_time(ms))
 
     def _duration(self, ms):
+        cur = self.order[self.pos_in_order] if 0 <= self.pos_in_order < len(self.order) else -1
+        if ms > 0 and 0 <= cur < len(self.items):
+            self._got_length(self.items[cur], ms)
         self.seek.setRange(0, max(0, ms))
         self.tend.setText(fmt_time(ms))
         if ms > 0 and self.pending_seek > 5000 and self.pending_seek < ms - 10000:
             self.player.setPosition(self.pending_seek)
-            self.statusBar().showMessage("Continued where you stopped: " + fmt_time(self.pending_seek), 3000)
+            self.toast("Continued where you stopped: " + fmt_time(self.pending_seek), 3000)
         self.pending_seek = 0
 
     def _state(self, s):
@@ -863,7 +1040,7 @@ class Main(QMainWindow):
 
     def _error(self, err, text):
         name = self.title.text()
-        self.statusBar().showMessage(f"Cannot play {name}: {text}", 8000)
+        self.toast(f"Cannot play {name}: {text}", 8000)
         if self.pos_in_order + 1 < len(self.order):
             QTimer.singleShot(600, self.next)
 
@@ -884,13 +1061,13 @@ class Main(QMainWindow):
 
     def _sync_icons(self):
         playing = self.player.playbackState() == QMediaPlayer.PlayingState
-        self.b_play.setIcon(icon("pause" if playing else "play"))
-        self.b_mute.setIcon(icon("mute" if (self.audio.isMuted() or self.audio.volume() == 0) else "volume"))
-        self.b_rep.setIcon(icon("repeat1" if self.repeat == 2 else "repeat"))
-        self.b_rep.setStyleSheet(self.b_rep.styleSheet() + ("QToolButton{background:#FBDCE5;}" if self.repeat else ""))
+        self.b_play.setIcon(line_icon(PATHS["pause" if playing else "play"], "#2A1241", 18))
+        self.b_mute.setIcon(line_icon(PATHS["mute" if (self.audio.isMuted() or self.audio.volume() == 0) else "volume"]))
+        self.b_rep.setIcon(line_icon(PATHS["repeat1" if self.repeat == 2 else "repeat"], on="#FFD08A"))
+        self.b_rep.setChecked(bool(self.repeat))
         self.b_rep.setToolTip("Repeat: " + ("off", "all", "one")[self.repeat] + " (R)")
         self.b_shuf.setChecked(self.shuffle)
-        self.b_full.setIcon(icon("window" if self.full else "full"))
+        self.b_full.setIcon(line_icon(PATHS["window" if self.full else "full"]))
 
     def _enable(self):
         has = bool(self.items)
@@ -907,7 +1084,7 @@ class Main(QMainWindow):
     def step_volume(self, d):
         v = max(0, min(100, self.vol.value() + d))
         self.vol.setValue(v)
-        self.statusBar().showMessage(f"Volume {v} %", 1200)
+        self.toast(f"Volume {v} %", 1200)
 
     def toggle_mute(self):
         self.audio.setMuted(not self.audio.isMuted())
@@ -915,7 +1092,7 @@ class Main(QMainWindow):
 
     def set_speed(self, v):
         self.player.setPlaybackRate(v)
-        self.speed_btn.setText(f"{v:g}x")
+        self.speed_btn.setText(f"{v:g}×")
         for a in self.speed_actions.actions():
             a.setChecked(a.text() == f"{v:g}x")
 
@@ -938,12 +1115,12 @@ class Main(QMainWindow):
         self.a_shuf.setChecked(self.shuffle)
         self._rebuild_order()
         self._sync_icons()
-        self.statusBar().showMessage("Shuffle " + ("on" if self.shuffle else "off"), 1500)
+        self.toast("Shuffle " + ("on" if self.shuffle else "off"), 1500)
 
     def cycle_repeat(self):
         self.repeat = (self.repeat + 1) % 3
         self._sync_icons()
-        self.statusBar().showMessage("Repeat: " + ("off", "all", "one")[self.repeat], 1500)
+        self.toast("Repeat: " + ("off", "all", "one")[self.repeat], 1500)
 
     # ------------------------------------------------------------------ tracks, devices
     def _tracks(self):
@@ -1016,9 +1193,7 @@ class Main(QMainWindow):
         self._side_was = self.side.isVisible()
         self.menuBar().hide()
         self.header.hide()
-        self.statusBar().hide()
         self.side.hide()
-        self.rail.hide()
         self.showFullScreen()
         self._sync_icons()
         self.hide_timer.start()
@@ -1030,9 +1205,7 @@ class Main(QMainWindow):
         self.hide_timer.stop()
         self.menuBar().show()
         self.header.setVisible(str(QSettings("Digonto", "ui").value("header_hidden", "false")).lower() != "true")
-        self.statusBar().show()
         self.bar.show()
-        self.rail.show()
         self.side.setVisible(self._side_was)
         self.unsetCursor()
         self.video.unsetCursor()
@@ -1073,17 +1246,17 @@ class Main(QMainWindow):
 
     def snapshot(self):
         if not self.player.hasVideo():
-            self.statusBar().showMessage("There is no picture to save (this is music).", 3000)
+            self.toast("There is no picture to save (this is music).", 3000)
             return
         img = self.video.videoSink().videoFrame().toImage()
         if img.isNull():
-            self.statusBar().showMessage("Could not get the picture of this moment.", 3000)
+            self.toast("Could not get the picture of this moment.", 3000)
             return
         name = os.path.splitext(self.title.text() or "picture")[0] + f" {fmt_time(self.player.position()).replace(':', '-')}.png"
         p, _ = QFileDialog.getSaveFileName(self, "Save picture", os.path.join(str(self.st.value("last_dir", "")), name), "PNG (*.png);;JPG (*.jpg)")
         if p:
             img.save(p)
-            self.statusBar().showMessage("Saved " + p, 4000)
+            self.toast("Saved " + p, 4000)
 
     # ------------------------------------------------------------------ drag and drop, keys, close
     def dragEnterEvent(self, e):
@@ -1108,10 +1281,122 @@ class Main(QMainWindow):
         super().keyPressEvent(e)
 
     def about(self):
-        QMessageBox.about(self, f"About {APP_NAME}",
-                          f"<h3>{APP_NAME} {VERSION}</h3><p>Plays video and music: MP4, MKV, WebM, AVI, MOV, MP3, FLAC, WAV, OGG, Opus, M4A and more, "
-                          "play lists, shuffle and repeat, speed 0.5x to 2x, audio tracks and subtitles inside the file, full screen.</p>"
-                          "<p>Long files continue where you stopped. Built with Qt Multimedia (PySide6); nothing else is installed.</p>")
+        html = ("<p>Plays video and music: MP4, MKV, WebM, AVI, MOV, MP3, FLAC, WAV, OGG, Opus, M4A and more, "
+                "play lists, shuffle and repeat, speed 0.5× to 2×, audio tracks and subtitles inside the file, full screen.</p>"
+                "<p>Long files continue where you stopped. Built with Qt Multimedia (PySide6); nothing else is installed.</p>")
+        fr = getattr(ui, "_dg_frame", None)
+        if fr is not None and hasattr(fr, "about_window"):
+            fr.about_window(self, APP_NAME, VERSION, html, self.icon)
+        else:
+            QMessageBox.about(self, f"About {APP_NAME}", f"<h3>{APP_NAME} {VERSION}</h3>" + html)
+
+    # ---- small helpers of the new look
+    def toast(self, text, ms=4000):
+        """a short message over the picture, bottom left (the prototype has no status bar)"""
+        if self._toast is None:
+            self._toast = QLabel(self.stage)
+            self._toast.setStyleSheet("/*dg-keep*/background:rgba(21,16,47,0.92); color:#F3EAF7; border:1px solid rgba(255,255,255,0.14);"
+                                      " border-radius:8px; padding:6px 10px; font-size:12.5px;")
+            self._toast_t = QTimer(self, singleShot=True, timeout=self._toast.hide)
+        t = self._toast
+        t.setText(text)
+        t.adjustSize()
+        t.move(14, self.stage.height() - t.height() - 14)
+        t.show()
+        t.raise_()
+        self._toast_t.start(max(1200, ms))
+
+    def _pop(self, btn, menu):
+        menu.exec(btn.mapToGlobal(QPoint(0, -menu.sizeHint().height() - 4)))
+
+    def _volume_pop(self):
+        m = QMenu(self)
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(10, 10, 10, 6)
+        v.setSpacing(6)
+        v.addWidget(self.vol, 0, Qt.AlignHCenter)
+        mute = QPushButton("Unmute" if self.audio.isMuted() else "Mute")
+        mute.setFocusPolicy(Qt.NoFocus)
+        mute.clicked.connect(lambda: (self.toggle_mute(), m.close()))
+        v.addWidget(mute)
+        wa = QWidgetAction(m)
+        wa.setDefaultWidget(w)
+        m.addAction(wa)
+        m.aboutToHide.connect(lambda: self.vol.setParent(None))
+        self._pop(self.b_mute, m)
+
+    def _list_menu(self, pos):
+        m = QMenu(self)
+        it = self.list.itemAt(pos)
+        if it is not None:
+            m.addAction("Play", lambda: self.play_index(self.list.row(it)))
+            m.addAction("Remove from the list", self._remove_selected)
+            m.addSeparator()
+        m.addAction("Add files …", self.open_files)
+        m.addAction("Add a folder …", self.open_folder)
+        m.addSeparator()
+        a = m.addAction("Save play list …", self.save_list)
+        a.setEnabled(bool(self.items))
+        a = m.addAction("Clear the list", self.clear_list)
+        a.setEnabled(bool(self.items))
+        m.exec(self.list.viewport().mapToGlobal(pos))
+
+    def _remove_selected(self):
+        rows = sorted({self.list.row(i) for i in self.list.selectedItems()}, reverse=True)
+        cur = self.order[self.pos_in_order] if 0 <= self.pos_in_order < len(self.order) else -1
+        if cur in rows:
+            self.stop()
+        cur_p = self.items[cur] if 0 <= cur < len(self.items) and cur not in rows else None
+        for r in rows:
+            self.list.takeItem(r)
+            del self.items[r]
+        if not self.items:
+            self.clear_list()
+            return
+        self._rebuild_order()
+        self.pos_in_order = self.order.index(self.items.index(cur_p)) if cur_p in self.items else -1
+        self._mark()
+        self._enable()
+
+    # lengths of the files in the list: read one after another with a silent player (no sound, no picture)
+    def _probe_later(self):
+        QTimer.singleShot(400, self._probe_next)
+
+    def _probe_next(self):
+        if self._prober is not None and getattr(self, "_probing", None):
+            return
+        todo = [p for p in self.items if p not in self.lengths and not p.startswith("http")]
+        if not todo:
+            return
+        if self._prober is None:
+            self._prober = QMediaPlayer(self)
+            self._prober.durationChanged.connect(self._probed)
+            self._prober.mediaStatusChanged.connect(lambda st: st == QMediaPlayer.InvalidMedia and self._probed(-1))
+            self._probe_timer = QTimer(self, singleShot=True, interval=4000, timeout=lambda: self._probed(-1))
+        self._probing = todo[0]
+        self._prober.setSource(QUrl.fromLocalFile(todo[0]))
+        self._probe_timer.start()
+
+    def _probed(self, ms):
+        p = getattr(self, "_probing", None)
+        if p is None or (ms == 0):
+            return
+        self._probe_timer.stop()
+        self._probing = None
+        self._got_length(p, ms if ms > 0 else -1)
+        QTimer.singleShot(0, self._probe_after)          # never change the source inside its own signal
+
+    def _probe_after(self):
+        self._prober.setSource(QUrl())
+        QTimer.singleShot(50, self._probe_next)
+
+    def _got_length(self, p, ms):
+        self.lengths[p] = ms
+        for r in range(self.list.count()):
+            it = self.list.item(r)
+            if it.toolTip() == p:
+                it.setData(Qt.UserRole + 2, fmt_time(ms) if ms > 0 else "")
 
     def closeEvent(self, e):
         self._save_resume()
