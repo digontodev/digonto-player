@@ -1,7 +1,7 @@
 {
   "slug": "digonto-player",
   "name": "Digonto Player",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "comment": "Play video and music: play lists, shuffle, repeat, speed, subtitles, full screen",
   "entry": "digonto_player.py",
   "files": [
