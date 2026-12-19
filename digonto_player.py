@@ -20,7 +20,7 @@ import digonto_ui as ui
 
 APP_NAME = "Digonto Player"
 SLUG = "digonto-player"
-VERSION = "1.2.8"
+VERSION = "1.2.9"
 VIDEO = (".mp4", ".m4v", ".mkv", ".webm", ".avi", ".mov", ".wmv", ".flv", ".mpg", ".mpeg", ".ts", ".m2ts", ".3gp", ".ogv", ".vob")
 AUDIO = (".mp3", ".flac", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".aiff", ".aif", ".wma", ".ape", ".mka", ".weba")
 LISTS = (".m3u", ".m3u8")
@@ -1437,7 +1437,8 @@ def main():
                 return True
             return False
     opener = _Opener()
-    app.installEventFilter(opener)
+    if sys.platform == "darwin":      # only macOS sends these; elsewhere a filter on every event costs speed
+        app.installEventFilter(opener)
     files = [a for a in sys.argv[1:] if os.path.exists(a) or a.startswith("http")]
     w = Main(files)
     opener.win = w
