@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(10), dp(10), dp(10))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Dg.NIGHT, Dg.PLUM, Dg.WINE))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Dg.NIGHT, Dg.PLUM, Dg.WINE_FIXED))
             visibility = View.GONE
         }
         miniTitle = TextView(this).apply { setTextColor(Color.WHITE); textSize = 15f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
@@ -143,7 +143,7 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(14), dp(8), dp(14), dp(8))
                 setTextColor(if (on) Dg.DEEP else Dg.INK)
                 background = if (on) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Dg.ROSE, Dg.AMBER)).apply { cornerRadius = dpf(18f) }
-                             else GradientDrawable().apply { cornerRadius = dpf(18f); setColor(Color.WHITE); setStroke(dp(1), Dg.LINE) }
+                             else GradientDrawable().apply { cornerRadius = dpf(18f); setColor(Dg.CARD); setStroke(dp(1), Dg.LINE) }
                 setOnClickListener { showVideos = vid; drawTabs(); fill() }
             }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(8) })
         }
@@ -165,7 +165,7 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(10), dp(14), dp(10))
-                background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(Color.WHITE); setStroke(dp(1), Dg.LINE) }
+                background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(Dg.CARD); setStroke(dp(1), Dg.LINE) }
                 setOnClickListener {
                     if (m.video) startActivity(Intent(this@MainActivity, VideoActivity::class.java).setData(m.uri))
                     else playItems(music.map { Library.item(it) }, i)
