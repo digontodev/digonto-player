@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "dev.digonto.player"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.digonto.player"
         minSdk = 29                       // Android 10: saving into Documents needs no storage permission
-        targetSdk = 34
+        targetSdk = 36
         // the version of Digonto PDF (digonto-app.json); the release workflow passes it in
         val ver = System.getenv("DG_VERSION") ?: "1.2.15"
         val v = ver.split(".").map { it.toIntOrNull() ?: 0 }
@@ -49,9 +49,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -69,4 +66,8 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3")
     implementation("com.google.guava:guava:33.2.1-android")
     testImplementation("junit:junit:4.13.2")
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
