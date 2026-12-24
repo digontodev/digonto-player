@@ -182,7 +182,7 @@ struct HomeView: View {
                     }
                     Spacer()
                     Button { adding = true } label: {
-                        Label("Add", systemImage: "plus").font(.subheadline.bold()).foregroundStyle(Dg.deep)
+                        Label("Add", systemImage: "plus").font(.subheadline.bold()).foregroundStyle(.white)
                             .padding(.horizontal, 14).padding(.vertical, 8).background(Dg.main).clipShape(Capsule())
                     }
                 }
