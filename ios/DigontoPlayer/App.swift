@@ -161,7 +161,11 @@ final class Library: NSObject, ObservableObject {
 struct DigontoPlayerApp: App {
     @StateObject private var lib = Library()
     var body: some Scene {
-        WindowGroup { HomeView().environmentObject(lib).tint(Dg.wine) }
+        WindowGroup {
+            OpeningHost(title: "Digonto Player") {
+     HomeView().environmentObject(lib).tint(Dg.wine) 
+            }
+        }
     }
 }
 
