@@ -53,8 +53,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Dg.PAPER) }
-        val bar = header("Digonto Player", "Your music and videos - offline", null)
-        headerAction(bar, "Open") { openFile.launch(arrayOf("audio/*", "video/*")) }
+        val bar = header(tr("Digonto Player"), "Your music and videos - offline", null)
+        headerAction(bar, tr("Open")) { openFile.launch(arrayOf("audio/*", "video/*")) }
         root.addView(bar)
         tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(16), dp(12), dp(16), dp(6)) }
         root.addView(tabs)
@@ -81,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         mini.addView(ctl("⏭") { controller?.seekToNextMediaItem() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(mini)
         setContentView(root)
-        if (savedInstanceState == null) Splash.show(this, "Digonto Player")
+        if (savedInstanceState == null) Splash.show(this, tr("Digonto Player"))
         drawTabs()
         askAndLoad()
         handleView(intent)
