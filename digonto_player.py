@@ -1,4 +1,10 @@
 """Digonto Player - video and music player. Qt Multimedia (PySide6) only: no other player is installed or started."""
+try:
+    from digonto_i18n import tr as _t
+except ImportError:  # pragma: no cover
+    def _t(s):
+        return s
+
 import json
 import os
 import random
@@ -476,7 +482,7 @@ class Main(QMainWindow):
         sv = QVBoxLayout(self.side)
         sv.setContentsMargins(14, 14, 14, 14)
         sv.setSpacing(8)
-        lbl = QLabel("PLAY LIST")
+        lbl = QLabel(_t("PLAY LIST"))
         f = lbl.font()
         f.setPixelSize(11)
         f.setBold(True)
@@ -496,13 +502,13 @@ class Main(QMainWindow):
         self.list.setContextMenuPolicy(Qt.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._list_menu)
         sv.addWidget(self.list, 1)
-        add = QPushButton("  Add files")
+        add = QPushButton(_t("  Add files"))
         add.setIcon(self._dgf.stroke_icon("M12 5v14M5 12h14", 16, "#F3EAF7", 2.0) if self._dgf else QIcon())
         add.setIconSize(QSize(16, 16))
         add.setFixedHeight(32)
         add.setCursor(Qt.PointingHandCursor)
         add.setFocusPolicy(Qt.NoFocus)
-        add.setToolTip("Add video or music to the play list (right-click the list for more)")
+        add.setToolTip(_t("Add video or music to the play list (right-click the list for more)"))
         add.setStyleSheet("/*dg-keep*/QPushButton{text-align:left; padding:0 12px; border:1px solid rgba(255,255,255,0.18);"
                           " min-height:30px; max-height:30px;"
                           " border-radius:8px; background:transparent; color:#F3EAF7; font-weight:600; font-size:13px;}"
@@ -547,7 +553,7 @@ class Main(QMainWindow):
         self.b_play.setIconSize(QSize(18, 18))
         self.b_play.setCursor(Qt.PointingHandCursor)
         self.b_play.setFocusPolicy(Qt.NoFocus)
-        self.b_play.setToolTip("Play / pause (Space)")
+        self.b_play.setToolTip(_t("Play / pause (Space)"))
         self.b_play.setStyleSheet("/*dg-keep*/QPushButton#dgPlay{border:1px solid #FF6F8E; border-radius:8px;"
                                   " background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #FF6F8E,stop:1 #FFB05A);}"
                                   " QPushButton#dgPlay:hover{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #FF83A0,stop:1 #FFC07A);}"
@@ -562,7 +568,7 @@ class Main(QMainWindow):
         brow.addStretch(1)
         self.title = _TitleLabel(self)                 # the name of what plays: shown in the title bar now
         self.speed_btn = QPushButton("1×")
-        self.speed_btn.setToolTip("Speed")
+        self.speed_btn.setToolTip(_t("Speed"))
         self.speed_btn.setCursor(Qt.PointingHandCursor)
         self.speed_btn.setFocusPolicy(Qt.NoFocus)
         self.speed_btn.setStyleSheet("/*dg-keep*/QPushButton{border:none; background:transparent; color:#C9B6DA; font-size:12px;"
@@ -651,9 +657,9 @@ class Main(QMainWindow):
         v.addWidget(t)
         row = QHBoxLayout()
         row.addStretch()
-        b1 = QPushButton("Open files ...")
+        b1 = QPushButton(_t("Open files ..."))
         b1.clicked.connect(self.open_files)
-        b2 = QPushButton("Open folder ...")
+        b2 = QPushButton(_t("Open folder ..."))
         b2.clicked.connect(self.open_folder)
         row.addWidget(b1)
         row.addSpacing(10)
@@ -713,11 +719,11 @@ class Main(QMainWindow):
             a.triggered.connect(lambda _=False, fn=fn: fn())
             menu.addAction(a)
             return a
-        fm = mb.addMenu("File")
+        fm = mb.addMenu(_t("File"))
         add(fm, "Open files ...", self.open_files, "Ctrl+O")
         add(fm, "Open folder ...", self.open_folder, "Ctrl+Shift+O")
         add(fm, "Open web address ...", self.open_url, "Ctrl+U")
-        self.recent_menu = fm.addMenu("Open recent")
+        self.recent_menu = fm.addMenu(_t("Open recent"))
         self.recent_menu.aboutToShow.connect(self._fill_recent)
         fm.addSeparator()
         add(fm, "Save play list ...", self.save_list, "Ctrl+S")
@@ -728,7 +734,7 @@ class Main(QMainWindow):
         add(fm, "Exit", self.close, "Ctrl+Q")
         add(fm, "Quit (force)", lambda: os._exit(0), "Ctrl+Shift+Q")
 
-        pm = mb.addMenu("Playback")
+        pm = mb.addMenu(_t("Playback"))
         self.a_play = add(pm, "Play / pause", self.toggle, "Space")
         add(pm, "Stop", self.stop, "S")
         add(pm, "Next", self.next, "N")
@@ -745,7 +751,7 @@ class Main(QMainWindow):
         self.a_shuf.setChecked(self.shuffle)
         add(pm, "Repeat: off / all / one", self.cycle_repeat, "R")
         pm.addSeparator()
-        sp = pm.addMenu("Speed")
+        sp = pm.addMenu(_t("Speed"))
         grp = QActionGroup(self)
         for sv in SPEEDS:
             a = QAction(f"{sv:g}x", self, checkable=True)
@@ -758,23 +764,23 @@ class Main(QMainWindow):
         add(sp, "Faster", lambda: self.step_speed(1), "]")
         add(sp, "Normal speed", lambda: self.set_speed(1.0), "\\")
 
-        am = mb.addMenu("Audio")
+        am = mb.addMenu(_t("Audio"))
         add(am, "Louder", lambda: self.step_volume(5), "Up")
         add(am, "Quieter", lambda: self.step_volume(-5), "Down")
         add(am, "Mute", self.toggle_mute, "M")
         am.addSeparator()
-        self.track_menu = am.addMenu("Audio track")
-        self.sub_menu = am.addMenu("Subtitles")
-        self.dev_menu = am.addMenu("Output device")
+        self.track_menu = am.addMenu(_t("Audio track"))
+        self.sub_menu = am.addMenu(_t("Subtitles"))
+        self.dev_menu = am.addMenu(_t("Output device"))
         self.dev_menu.aboutToShow.connect(self._fill_devices)
 
-        vm = mb.addMenu("View")
+        vm = mb.addMenu(_t("View"))
         add(vm, "Full screen", self.toggle_full, "F")
         add(vm, "Leave full screen", self.leave_full, "Esc")
         self.a_list = add(vm, "Play list", self.toggle_list, "L", True)
         self.a_list.setChecked(self.side.isVisible())
         vm.addSeparator()
-        ar = vm.addMenu("Picture shape")
+        ar = vm.addMenu(_t("Picture shape"))
         g2 = QActionGroup(self)
         for text, mode in (("Fit (keep the shape)", Qt.KeepAspectRatio), ("Fill (crop the edges)", Qt.KeepAspectRatioByExpanding),
                            ("Stretch", Qt.IgnoreAspectRatio)):
@@ -789,7 +795,7 @@ class Main(QMainWindow):
     # ------------------------------------------------------------------ open
     def open_files(self):
         d = str(self.st.value("last_dir", ""))
-        ps, _ = QFileDialog.getOpenFileNames(self, "Open video or music", d,
+        ps, _ = QFileDialog.getOpenFileNames(self, _t("Open video or music"), d,
                                              "Video and music (" + " ".join("*" + e for e in MEDIA + LISTS) + ");;All files (*)")
         if ps:
             self.st.setValue("last_dir", os.path.dirname(ps[0]))
@@ -797,34 +803,34 @@ class Main(QMainWindow):
 
     def rail_settings(self):
         m = QMenu(self)
-        m.addAction("Open files …", self.open_files)
-        m.addAction("Open folder …", self.open_folder)
-        m.addAction("Open web address …", self.open_url)
-        a = m.addAction("Save picture of this moment …", self.snapshot)
+        m.addAction(_t("Open files …"), self.open_files)
+        m.addAction(_t("Open folder …"), self.open_folder)
+        m.addAction(_t("Open web address …"), self.open_url)
+        a = m.addAction(_t("Save picture of this moment …"), self.snapshot)
         a.setEnabled(bool(self.items) and self.player.hasVideo())
         m.addSeparator()
-        a = m.addAction("Play list", self.toggle_list)
+        a = m.addAction(_t("Play list"), self.toggle_list)
         a.setCheckable(True)
         a.setChecked(self.side.isVisible())
-        a = m.addAction("Always on top", lambda: (self.a_top.setChecked(not self.a_top.isChecked()), self.toggle_top()))
+        a = m.addAction(_t("Always on top"), lambda: (self.a_top.setChecked(not self.a_top.isChecked()), self.toggle_top()))
         a.setCheckable(True)
         a.setChecked(self.a_top.isChecked())
         m.addMenu(self.track_menu)
         m.addMenu(self.dev_menu)
         m.addSeparator()
-        m.addAction("Keyboard shortcuts", lambda: ui.show_all_shortcuts(self, APP_NAME))
+        m.addAction(_t("Keyboard shortcuts"), lambda: ui.show_all_shortcuts(self, APP_NAME))
         m.addAction(f"About {APP_NAME}", self.about)
         b = self.b_gear
         m.exec(b.mapToGlobal(QPoint(b.width() - m.sizeHint().width(), -m.sizeHint().height() - 4)))
 
     def open_folder(self):
-        d = QFileDialog.getExistingDirectory(self, "Open a folder with video or music", str(self.st.value("last_dir", "")))
+        d = QFileDialog.getExistingDirectory(self, _t("Open a folder with video or music"), str(self.st.value("last_dir", "")))
         if d:
             self.st.setValue("last_dir", d)
             self.open_paths([d])
 
     def open_url(self):
-        u, ok = QInputDialog.getText(self, "Open web address", "Address of a video or music file or stream (http / https):")
+        u, ok = QInputDialog.getText(self, _t("Open web address"), "Address of a video or music file or stream (http / https):")
         if ok and u.strip().startswith(("http://", "https://")):
             self.open_paths([u.strip()])
 
@@ -885,7 +891,7 @@ class Main(QMainWindow):
         if not self.items:
             self.toast("The play list is empty.", 3000)
             return
-        p, _ = QFileDialog.getSaveFileName(self, "Save play list", str(self.st.value("last_dir", "")) + "/playlist.m3u", "Play list (*.m3u *.m3u8)")
+        p, _ = QFileDialog.getSaveFileName(self, _t("Save play list"), str(self.st.value("last_dir", "")) + "/playlist.m3u", "Play list (*.m3u *.m3u8)")
         if p:
             if not p.lower().endswith(LISTS):
                 p += ".m3u"
@@ -907,7 +913,7 @@ class Main(QMainWindow):
             a = self.recent_menu.addAction(os.path.basename(r["path"]))
             a.triggered.connect(lambda _=False, p=r["path"]: self.open_paths([p]))
         if not rec:
-            self.recent_menu.addAction("(nothing yet)").setEnabled(False)
+            self.recent_menu.addAction(_t("(nothing yet)")).setEnabled(False)
 
     # ------------------------------------------------------------------ order
     def _rebuild_order(self):
@@ -1065,7 +1071,7 @@ class Main(QMainWindow):
         self.b_mute.setIcon(line_icon(PATHS["mute" if (self.audio.isMuted() or self.audio.volume() == 0) else "volume"]))
         self.b_rep.setIcon(line_icon(PATHS["repeat1" if self.repeat == 2 else "repeat"], on="#FFD08A"))
         self.b_rep.setChecked(bool(self.repeat))
-        self.b_rep.setToolTip("Repeat: " + ("off", "all", "one")[self.repeat] + " (R)")
+        self.b_rep.setToolTip(_t("Repeat: ") + ("off", "all", "one")[self.repeat] + " (R)")
         self.b_shuf.setChecked(self.shuffle)
         self.b_full.setIcon(line_icon(PATHS["window" if self.full else "full"]))
 
@@ -1129,7 +1135,7 @@ class Main(QMainWindow):
             menu.clear()
             grp = QActionGroup(self)
             if menu is self.sub_menu:
-                a = QAction("Off", self, checkable=True)
+                a = QAction(_t("Off"), self, checkable=True)
                 a.setChecked(active < 0)
                 a.triggered.connect(lambda _=False: self.player.setActiveSubtitleTrack(-1))
                 grp.addAction(a)
@@ -1144,9 +1150,9 @@ class Main(QMainWindow):
                 grp.addAction(a)
                 menu.addAction(a)
             if not tracks and menu is self.track_menu:
-                menu.addAction("(no other tracks)").setEnabled(False)
+                menu.addAction(_t("(no other tracks)")).setEnabled(False)
             if not tracks and menu is self.sub_menu:
-                menu.addAction("(no subtitles in this file)").setEnabled(False)
+                menu.addAction(_t("(no subtitles in this file)")).setEnabled(False)
 
     def _fill_devices(self):
         self.dev_menu.clear()
@@ -1253,7 +1259,7 @@ class Main(QMainWindow):
             self.toast("Could not get the picture of this moment.", 3000)
             return
         name = os.path.splitext(self.title.text() or "picture")[0] + f" {fmt_time(self.player.position()).replace(':', '-')}.png"
-        p, _ = QFileDialog.getSaveFileName(self, "Save picture", os.path.join(str(self.st.value("last_dir", "")), name), "PNG (*.png);;JPG (*.jpg)")
+        p, _ = QFileDialog.getSaveFileName(self, _t("Save picture"), os.path.join(str(self.st.value("last_dir", "")), name), "PNG (*.png);;JPG (*.jpg)")
         if p:
             img.save(p)
             self.toast("Saved " + p, 4000)
@@ -1316,7 +1322,7 @@ class Main(QMainWindow):
         v.setContentsMargins(10, 10, 10, 6)
         v.setSpacing(6)
         v.addWidget(self.vol, 0, Qt.AlignHCenter)
-        mute = QPushButton("Unmute" if self.audio.isMuted() else "Mute")
+        mute = QPushButton(_t("Unmute") if self.audio.isMuted() else "Mute")
         mute.setFocusPolicy(Qt.NoFocus)
         mute.clicked.connect(lambda: (self.toggle_mute(), m.close()))
         v.addWidget(mute)
@@ -1330,15 +1336,15 @@ class Main(QMainWindow):
         m = QMenu(self)
         it = self.list.itemAt(pos)
         if it is not None:
-            m.addAction("Play", lambda: self.play_index(self.list.row(it)))
-            m.addAction("Remove from the list", self._remove_selected)
+            m.addAction(_t("Play"), lambda: self.play_index(self.list.row(it)))
+            m.addAction(_t("Remove from the list"), self._remove_selected)
             m.addSeparator()
-        m.addAction("Add files …", self.open_files)
-        m.addAction("Add a folder …", self.open_folder)
+        m.addAction(_t("Add files …"), self.open_files)
+        m.addAction(_t("Add a folder …"), self.open_folder)
         m.addSeparator()
-        a = m.addAction("Save play list …", self.save_list)
+        a = m.addAction(_t("Save play list …"), self.save_list)
         a.setEnabled(bool(self.items))
-        a = m.addAction("Clear the list", self.clear_list)
+        a = m.addAction(_t("Clear the list"), self.clear_list)
         a.setEnabled(bool(self.items))
         m.exec(self.list.viewport().mapToGlobal(pos))
 
